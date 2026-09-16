@@ -36,11 +36,17 @@ public class String extends Chugraph {
   // set dissipation factor
   // want to set dissapating factor in collect
   // Math.pow( R, L ) => _delays._delay.gain;
-  Math.pow( R, L ) => collect.gain;
+  radius(R) => collect.gain;
 
   fun @construct(dur d) {
     new LinkedList(d) @=> _delays;
     d / samp => L;
+  }
+
+  fun float radius(float r) {
+    r => R;
+    Math.pow( R, L ) => collect.gain;
+    return r;
   }
 
   @doc "set string delay, clearing delay lines"
