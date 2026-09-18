@@ -234,7 +234,6 @@ class RhythmBoxes extends GGen {
     // 0.25 => atk_level.scaY;
     (s / 2.) - 1. => atk_level.posY;
     -1. * (1. - s) / 2. => atk_level.posY;
-    <<< "pos", atk_level.posY(), "scale", s >>>;
 
     return s;
   }
@@ -489,17 +488,14 @@ fun void updateCamera() {
 // }
 
 fun incAtkGain() {
-  0.05 +=> lattice1.attack.atk_gain;
-  0.05 +=> lattice2.attack.atk_gain;
+  Math.min(1., 0.05 + lattice1.attack.atk_gain) => lattice1.attack.atk_gain => lattice2.attack.atk_gain;
   lattice1.attack.atk_gain => rboxes.level => rboxes2.level;
-  <<< lattice1.attack.atk_gain >>>;
+
 }
 
 fun decAtkGain() {
-  0.05 -=> lattice1.attack.atk_gain;
-  0.05 -=> lattice2.attack.atk_gain;
+  Math.max(0., lattice1.attack.atk_gain - 0.05) => lattice1.attack.atk_gain => lattice2.attack.atk_gain;
   lattice1.attack.atk_gain => rboxes.level => rboxes2.level;
-  <<< lattice1.attack.atk_gain >>>;
 }
 
 // 30::second => now;

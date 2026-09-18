@@ -359,7 +359,6 @@ public class Attack {
     // I'm using 220hz
     SinOsc s => ADSR e(1::ms, 1::ms, 0.9, 1::second);
     atk_gain => s.gain;
-    <<< "atk1", atk_gain >>>;
 
     // Noise s => ADSR e(0.1::ms, 0.1::ms, 0.9, 0.1::second);
 
