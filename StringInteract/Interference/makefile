@@ -4,7 +4,8 @@ CHUGIN_NAME=Interference
 
 # all of the c/cpp files that compose this chugin
 C_MODULES=
-CXX_MODULES=Interference.cpp
+# CXX_MODULES=Interference.cpp
+CXX_MODULES=KS.cpp OneZero.cpp BiQuad.cpp DelayA.cpp
 
 # where to find chugin.h
 CK_SRC_PATH?=chuck/include

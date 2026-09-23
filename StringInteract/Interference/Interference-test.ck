@@ -20,24 +20,37 @@
 
 @import "Interference"
 
+// Impulse s => KS ks => dac;
+// SinOsc s(330) => Envelope e(10::ms) => KS ks => dac;
+Noise s => Envelope e(10::ms) => KS ks => dac;
+// SinOsc s => GainDB g(-16) => dac;
+
+0.1 => s.gain;
+e.keyOn();
+0.25::second => now;
+e.keyOff();
+// 1 => s.next;
+
+2::second => now;
+
 // instantiate a Interference
-Interference obj => blackhole;;
+// Interference obj => blackhole;;
 
-// call obj.param() with argument of 5; same as obj.param(5)
-0.9 => obj.offset;
+// // call obj.param() with argument of 5; same as obj.param(5)
+// 0.9 => obj.offset;
 
-Step s1(0.) => blackhole;
-Step s2(-2.) => blackhole;
+// Step s1(0.) => blackhole;
+// Step s2(-2.) => blackhole;
 
-s1 => obj.chan(0);
-s2 => obj.chan(1);
+// s1 => obj.chan(0);
+// s2 => obj.chan(1);
 
-// print
-<<< obj.offset() >>>;
-chout <= IO.nl();
+// // print
+// <<< obj.offset() >>>;
+// chout <= IO.nl();
 
-for(int i: Std.range(10)) {
-  // <<< obj.chan(1).last() >>>;
-  <<< obj.last() >>>;  
-  samp => now;
-}
+// for(int i: Std.range(10)) {
+//   // <<< obj.chan(1).last() >>>;
+//   <<< obj.last() >>>;  
+//   samp => now;
+// }
