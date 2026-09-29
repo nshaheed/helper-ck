@@ -1,3 +1,6 @@
+#ifndef DELAYA
+#define DELAYA
+
 #include <iostream>
 #include "chugin.h"
 
@@ -5,15 +8,14 @@ class DelayAKS
 {
  public:
 
-  //! Default constructor creates a delay-line with maximum length of 4095 samples and zero delay.
+  // Default constructor creates a delay-line with maximum length of 4095 samples and zero delay.
   DelayAKS() {
     this->setDelay( 0.5 );
     apInput = 0.0;
     doNextOut = true;
   }
-  
-  //! Overloaded constructor which specifies the current and maximum delay-line lengths.
 
+  // Overloaded constructor which specifies the current and maximum delay-line lengths.
   DelayAKS(t_CKFLOAT theDelay, long maxDelay) {
     // Writing before reading allows delays from 0 to length-1.
     length = maxDelay+1;
@@ -40,7 +42,7 @@ class DelayAKS
   }
 
   // void DelayAKS::setCoefficients(float a0, float a1, float a2, float b0, float b1, float b2  ) {
-    
+
   // }
 
   //! Clears the internal state of the delay line.
@@ -76,9 +78,28 @@ class DelayAKS
     while (outPoint < 0) outPoint += length;  // modulo maximum length
   }
 
-  t_CKFLOAT lastOut(void) const
-  {
-    return outputs[0];
+  t_CKFLOAT lastOut(void) const { return outputs[0]; }
+
+  t_CKFLOAT getPos(int pos) {
+    // the head of the delay line is advancing forward, so to
+    // get a point behind the delay line you need to subtract (in a modulo fashion)
+    int idx = (inPoint - pos) % length;
+    if (idx < 0) idx = length + idx;
+
+    t_CKFLOAT val = inputs[idx];
+
+    return val;
+  }
+
+
+  t_CKFLOAT setPos(int pos, t_CKFLOAT val) {
+    int idx = (inPoint - pos) % length;
+    if (idx < 0)
+      idx = length + idx;
+
+    inputs[idx] = val;
+
+    return val;
   }
 
   void set(t_CKFLOAT theDelay, long max) {
@@ -131,7 +152,7 @@ class DelayAKS
 
     return outputs[0];
   }
-  
+
  public: // SWAP formerly protected
   t_CKFLOAT alpha;
   t_CKFLOAT coeff;
@@ -150,3 +171,5 @@ class DelayAKS
   long length;
   t_CKFLOAT delay;
 };
+
+#endif

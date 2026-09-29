@@ -43,6 +43,12 @@ public class String extends Chugraph {
     d / samp => L;
   }
 
+  fun @construct(float freq) {
+    second / freq => dur d;
+    new LinkedList(d) @=> _delays;
+    d / samp => L;
+  }
+
   fun float radius(float r) {
     r => R;
     Math.pow( R, L ) => collect.gain;
