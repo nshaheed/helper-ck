@@ -20,7 +20,7 @@ class DelayAKS
     // Writing before reading allows delays from 0 to length-1.
     length = maxDelay+1;
 
-    delete [] inputs;
+    // delete [] inputs;
     inputs = new t_CKFLOAT[length];
     outputs = new t_CKFLOAT[1];
     this->clear();
