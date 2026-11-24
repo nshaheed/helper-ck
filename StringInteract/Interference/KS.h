@@ -2,6 +2,7 @@
 #define KS_H
 
 #include <vector>
+#include <unordered_map>
 
 #include "DelayA.cpp"
 #include "BiQuad.cpp"
@@ -18,13 +19,31 @@ class KS;
 class CrossNode {
  public:
   CrossNode();
-  CrossNode(KS *s1, KS *s2, int pos1, int pos2, t_CKFLOAT offset);
-  // I don't think I need a destructor?
+  CrossNode(Chuck_Object* self, CK_DL_API api);
+  CrossNode(Chuck_Object *s1, Chuck_Object *s2, KS *str1, KS *str2, int pos1, int pos2, t_CKFLOAT offset, Chuck_Object* self, CK_DL_API api);
+  ~CrossNode();
+
+  void setStr1(Chuck_Object *s, KS *str);
+  Chuck_Object *getStr1();
+
+  void setStr2(Chuck_Object *s, KS *str);
+  Chuck_Object *getStr2();
+
+  void disconnect();
 
   void collision();
+
+  int pos1();
+  int pos2();
+  KS *str1();
+  KS *str2();
   
   KS *m_s1;
   KS *m_s2;
+
+  Chuck_Object *m_s1_ck;
+  Chuck_Object *m_s2_ck;
+  Chuck_Object *m_self; // referece to CK instantiation of this object
 
   int m_pos1;
   int m_pos2;
@@ -32,6 +51,9 @@ class CrossNode {
   t_CKFLOAT m_offset;
 
   bool m_evaluated;
+
+private:
+  CK_DL_API m_api;
 };
 
 class Interference
@@ -63,7 +85,8 @@ class Interference
 private:
   // instance data
   t_CKFLOAT m_offset;
-  Chuck_Object* m_mod; // modulator
+  Chuck_Object *m_mod; // modulator
+  CK_DL_API m_api;
 };
 
 
@@ -72,7 +95,7 @@ class KS
 public:
   //! Class constructor, taking the lowest desired playing frequency.
   KS();
-  KS(t_CKFLOAT lowestFrequency, t_CKFLOAT srate);
+  KS(t_CKFLOAT lowestFrequency, t_CKFLOAT srate, CK_DL_API api);
 
   //! Class destructor.
   ~KS();
@@ -81,7 +104,9 @@ public:
   void clear();
 
   //! Set instrument parameters for a particular frequency.
-  void setFrequency(t_CKFLOAT frequency);
+  float setFrequency(t_CKFLOAT frequency);
+  float getFrequency();
+  void setDelay(t_CKDUR delayLen);
 
   //! Set the stretch "factor" of the string (0.0 - 1.0).
   void setStretch(t_CKFLOAT stretch);
@@ -89,8 +114,14 @@ public:
   // //! Set the pluck or "excitation" position along the string (0.0 - 1.0).
   // void setPickupPosition(t_CKFLOAT position) {
   // }
-  
-  static void addCross(KS *s1, KS *s2, t_CKDUR pos1, t_CKDUR pos2, t_CKFLOAT offset);
+
+
+  // Add CrosNode to CrossNodes map and update reference count
+  void addCrossNode(CrossNode* cross);
+
+  // Create a crossing and add it to each KS at position
+  static CrossNode* addCross(KS *s1, KS *s2, Chuck_Object *sck1, Chuck_Object *sck2,
+			     t_CKDUR pos1, t_CKDUR pos2, t_CKFLOAT offset, Chuck_Object *cross, CK_DL_API api);
 
   //! Set the base loop gain.
   //
@@ -99,6 +130,8 @@ public:
   //   frequency settings have greater loop gains.
   //
   void setBaseLoopGain(t_CKFLOAT aGain);
+
+  long getDelaySize();
 
   /* static Node* intersect(KS* s1, t_CKDUR pos1, KS* s2, t_CKDUR pos2, t_CKFLOAT offset); */
 
@@ -113,6 +146,8 @@ public:
 
   // Compute one output sample.
   t_CKFLOAT tick(t_CKFLOAT in);
+
+  bool disconnect(CrossNode* cross);
 
 public: // SWAP formerly protected
   // chuck
@@ -135,11 +170,14 @@ public: // SWAP formerly protected
   t_CKFLOAT m_frequency;
   t_CKFLOAT lastOutput;
 
+  CK_DL_API m_api;
+
   // t_CKFLOAT pluckAmplitude;
   // t_CKFLOAT pickupPosition;
 
   // collisions
-  vector<CrossNode*> crossNodes;
+  // vector<CrossNode *> crossNodes;
+  unordered_map<int, CrossNode *> crossNodes;
 };
 
 #endif

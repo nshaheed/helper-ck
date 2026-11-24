@@ -27,3 +27,4 @@ The keys 'q','w','e','a','s','d' control which strings are excitable on the firs
 The keys 'i','o','p','j','k','l' control which strings are excitable on the second grid.
 
 The GUI highlights which options are enabled and which are disabled.
+

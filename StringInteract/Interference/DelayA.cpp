@@ -58,7 +58,7 @@ class DelayAKS
     The valid range for \e theDelay is from 0.5 to the maximum delay-line length.
   */
   void setDelay(t_CKFLOAT theDelay) {
-    std::cout << "the delay " << theDelay << " length " << length << "\n";
+    // std::cout << "the delay " << theDelay << " length " << length << "\n";
     if (theDelay > length-1) { // The value is too big.
       std::cerr << "[chuck]: Delay: setDelay(" << theDelay << ") too big!" << std::endl;
       // Force delay to maxLength.
@@ -132,6 +132,10 @@ class DelayAKS
     }
 
     return nextOutput;
+  }
+
+  long getLength() {
+    return length;
   }
 
   //! Input one sample to the delay-line and return one output.

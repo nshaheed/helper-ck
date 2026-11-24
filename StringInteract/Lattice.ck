@@ -42,6 +42,7 @@ public class Lattice extends GGen {
     init(sz, delays, lttrkeys);
   }
 
+
   fun init(int sz, dur delays[][], string lttrkeys[][]) {
     sz => size;
 

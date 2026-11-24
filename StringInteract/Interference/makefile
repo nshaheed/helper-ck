@@ -83,6 +83,9 @@ else
 SUFFIX=.schug
 FLAGS+= -D__CK_DLL_STATIC__
 endif
+
+FLAGS+= -std=c++20
+
 # webchugin extension
 WEBSUFFIX=.wasm
 
@@ -111,6 +114,17 @@ $(CXX_OBJECTS): %.o: %.cpp $(CK_SRC_PATH)/chugin.h
 # build as webchugin
 web:
 	emcc -O3 -s SIDE_MODULE=1 -s DISABLE_EXCEPTION_CATCHING=0 -fPIC -Wformat=0 	-I $(CK_SRC_PATH) $(CXX_MODULES) $(C_MODULES) -o $(WEBCHUG)
+
+TEST_FILES := $(wildcard tests/*.ck)
+
+.PHONY: test $(TEST_FILES)
+
+test: $(TEST_FILES)
+
+# run all test files
+$(TEST_FILES):
+	echo $@
+	chuck $@
 
 install: $(CHUG)
 	mkdir -p $(CHUGIN_PATH)
