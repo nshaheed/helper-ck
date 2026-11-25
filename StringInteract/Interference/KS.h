@@ -116,8 +116,8 @@ public:
   // }
 
 
-  // Add CrosNode to CrossNodes map and update reference count
-  void addCrossNode(CrossNode* cross);
+  // Add CrossNode to CrossNodes map and update reference count
+  void addCrossNode(CrossNode* cross, int pos);
 
   // Create a crossing and add it to each KS at position
   static CrossNode* addCross(KS *s1, KS *s2, Chuck_Object *sck1, Chuck_Object *sck2,

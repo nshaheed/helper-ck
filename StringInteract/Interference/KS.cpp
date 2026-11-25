@@ -118,8 +118,8 @@ CrossNode::CrossNode(Chuck_Object *s1, Chuck_Object *s2, KS *str1, KS *str2, int
   m_api->object->add_ref(m_s1_ck);
   m_api->object->add_ref(m_s2_ck);
 
-  str1->crossNodes[pos1] = this;
-  str2->crossNodes[pos2] = this;
+  str1->addCrossNode(this, pos1);
+  str2->addCrossNode(this, pos2);
 }
 
 CrossNode::~CrossNode() {
@@ -398,6 +398,20 @@ void KS::setStretch(t_CKFLOAT stretch) {
 
 }
 
+void KS::addCrossNode(CrossNode* cross, int pos) {
+  if (crossNodes.contains(pos)) {
+    cerr << "[KS] Crossing for string at sample " << pos
+         << " already exists.\n";
+    return;
+  }
+
+  // TODO add bounds checking
+  crossNodes[pos] = cross;
+
+  // increment reference in the chuck vm
+  m_api->object->add_ref(cross->m_self);
+}
+
 // //! Set the pluck or "excitation" position along the string (0.0 - 1.0).
 // void setPickupPosition(t_CKFLOAT position) {
 
@@ -454,11 +468,7 @@ CrossNode* KS::addCross(KS *s1, KS *s2, Chuck_Object *sck1, Chuck_Object *sck2,
     return nullptr;
   }
 
-  // TODO how to get self? currently nullptr
-  CrossNode *node = new CrossNode(sck1, sck2, s1, s2, pos1int, pos2int, offset, nullptr, api);
-
-  // s1->crossNodes[pos1int] = node;
-  // s2->crossNodes[pos2int] = node;
+  CrossNode *node = new CrossNode(sck1, sck2, s1, s2, pos1int, pos2int, offset, cross, api);
 
   return node;
 }
@@ -467,8 +477,10 @@ bool KS::disconnect(CrossNode *cross) {
   // find the crossNode in the CrossNodes map and remove
   if (crossNodes.contains(cross->pos1()) && crossNodes[cross->pos1()] == cross) {
     crossNodes.erase(cross->pos1());
+    m_api->object->release(cross->m_self);
   } else if (crossNodes.contains(cross->pos2()) && crossNodes[cross->pos2()] == cross) {
     crossNodes.erase(cross->pos2());
+    m_api->object->release(cross->m_self);
   } else {
     cerr << "[KS] Unable to find CrossNode to disconnect\n";
     return false;
@@ -775,7 +787,7 @@ CK_DLL_SFUN(crossnode_addCross) {
   KS *string2 = (KS *)OBJ_MEMBER_INT(ck_string2, ks_data_offset);
 
   // create crossnode object (to be populated);
-  Chuck_DL_Api::Object cross = API->object->create(SHRED, API->type->lookup(VM, "CrossNode"), false);
+  Chuck_DL_Api::Object cross = API->object->create(SHRED, API->type->lookup(VM, "CrossNode"), true);
 
   CrossNode* node = KS::addCross(string1, string2, ck_string1, ck_string2, (int)pos1, (int)pos2, offset, cross, API);
 
@@ -783,6 +795,8 @@ CK_DLL_SFUN(crossnode_addCross) {
   if (node) {
     OBJ_MEMBER_INT(cross, crossnode_data_offset) = (t_CKINT)node;
     RETURN->v_object = cross;
+  } else {
+    API->object->release(cross);
   }
 }
 
