@@ -128,6 +128,20 @@ CrossNode::~CrossNode() {
   m_api->object->release(m_s1_ck);
   m_api->object->release(m_s2_ck);
 }
+
+void CrossNode::setStr1(Chuck_Object *s, KS *str) {
+}
+
+Chuck_Object *CrossNode::getStr1() {
+  return m_s1_ck;
+}
+
+void CrossNode::setStr2(Chuck_Object *s, KS *str) {
+
+}
+
+Chuck_Object *CrossNode::getStr2() {
+  return m_s2_ck;
 }
 
 void CrossNode::collision() {
@@ -423,8 +437,32 @@ t_CKFLOAT KS::tick(t_CKFLOAT in) {
   return lastOutput;
 }
 
-void KS::addCross(KS *s1, KS *s2, t_CKDUR pos1, t_CKDUR pos2,
-			 t_CKFLOAT offset) {
+CrossNode* KS::addCross(KS *s1, KS *s2, Chuck_Object *sck1, Chuck_Object *sck2,
+			t_CKDUR pos1, t_CKDUR pos2, t_CKFLOAT offset, Chuck_Object *cross, CK_DL_API api) {
+  int pos1int = (int)pos1;
+  int pos2int = (int)pos2;
+
+  if (s1->crossNodes.contains(pos1int)) {
+    cerr << "[KS] Crossing for string 1 at sample " << pos1
+         << " already exists.\n";
+    return nullptr;
+  }
+
+  if (s2->crossNodes.contains(pos2int)) {
+    cerr << "[KS] Crossing for string 2 at sample " << pos2
+         << " already exists.\n";
+    return nullptr;
+  }
+
+  // TODO how to get self? currently nullptr
+  CrossNode *node = new CrossNode(sck1, sck2, s1, s2, pos1int, pos2int, offset, nullptr, api);
+
+  // s1->crossNodes[pos1int] = node;
+  // s2->crossNodes[pos2int] = node;
+
+  return node;
+}
+
 bool KS::disconnect(CrossNode *cross) {
   // find the crossNode in the CrossNodes map and remove
   if (crossNodes.contains(cross->pos1()) && crossNodes[cross->pos1()] == cross) {

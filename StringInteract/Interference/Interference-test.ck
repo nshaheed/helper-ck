@@ -29,8 +29,7 @@ SawOsc s2(480) => KS ks2(59) => PoleZero dc2 => dac.right;
 2 => s.sync; // vibrato
 SinOsc lfo(0.3) => s;
 
-
-KS.addCross(ks1, 30::samp, ks2, 40::samp, 0.9);
+CrossNode.addCross(ks1, 30::samp, ks2, 40::samp, 0.9);
 
 0.999 => dc1.blockZero => dc2.blockZero;
 

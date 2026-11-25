@@ -13,9 +13,9 @@ SinOsc s4(0.01, 0.75) => KS ks4(150) => HPF hpf4(30) => GainDB g4(-16) => dac.ri
 
 // eon => now;
 
-KS.addCross(ks1, 1::samp, ks2, 1::samp, 0.2);
-KS.addCross(ks3, 30::samp, ks1, 30::samp, 0.9);
-KS.addCross(ks3, 60::samp, ks4, 1::samp, 0.8);
+CrossNode.addCross(ks1, 1::samp, ks2, 1::samp, 0.2);
+CrossNode.addCross(ks3, 30::samp, ks1, 30::samp, 0.9);
+CrossNode.addCross(ks3, 60::samp, ks4, 1::samp, 0.8);
 
 1 => s1.next;
 

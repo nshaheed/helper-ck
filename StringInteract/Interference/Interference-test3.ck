@@ -21,7 +21,7 @@
 @import "Interference"
 @import "Rec"
 
-Rec.auto();
+// Rec.auto();
 
 
 SinOsc s(61) => KS ks1(480) => PoleZero dc1 => dac.left;
@@ -29,9 +29,9 @@ SawOsc s2(480) => KS ks2(59) => PoleZero dc2 => dac.right;
 SawOsc s3(240) => KS ks3(61) => PoleZero dc3 => dac;
 SawOsc s4(120.2) => KS ks4(120) => PoleZero dc4 => blackhole;
 
-KS.addCross(ks4, 30::samp, ks1, 1::samp, 0.1);
-KS.addCross(ks4, 15::samp, ks2, 1::samp, 0.1);
-KS.addCross(ks4, 2::samp, ks3, 1::samp, 0.1);
+CrossNode.addCross(ks4, 30::samp, ks1, 1::samp, 0.1);
+CrossNode.addCross(ks4, 15::samp, ks2, 1::samp, 0.1);
+CrossNode.addCross(ks4, 2::samp, ks3, 1::samp, 0.1);
 
 0.999 => dc1.blockZero => dc2.blockZero => dc3.blockZero => dc4.blockZero;
 
