@@ -56,9 +56,11 @@ CK_DLL_SFUN(crossnode_addCross);
 CK_DLL_MFUN(crossnode_disconnect);
 
 CK_DLL_MFUN(crossnode_set_pos1);
+CK_DLL_MFUN(crossnode_set_pos1_prop);
 CK_DLL_MFUN(crossnode_get_pos1);
 
 CK_DLL_MFUN(crossnode_set_pos2);
+CK_DLL_MFUN(crossnode_set_pos2_prop);
 CK_DLL_MFUN(crossnode_get_pos2);
 
 CK_DLL_MFUN(crossnode_set_str1);
@@ -94,7 +96,7 @@ CrossNode::CrossNode(Chuck_Object *s1, Chuck_Object *s2, KS *str1, KS *str2, int
     return;
   }
 
-  if (str1->crossNodes.contains(pos2)) {
+  if (str2->crossNodes.contains(pos2)) {
     cerr << "[KS] Crossing for string 2 at sample " << pos2
          << " already exists.\n";
     return;
@@ -140,8 +142,12 @@ void CrossNode::setStr2(Chuck_Object *s, KS *str) {
 
 }
 
-Chuck_Object *CrossNode::getStr2() {
+Chuck_Object* CrossNode::getStr2() {
   return m_s2_ck;
+}
+
+Chuck_Object* CrossNode::getSelf() {
+  return m_self;
 }
 
 void CrossNode::collision() {
@@ -182,7 +188,48 @@ int CrossNode::pos1() {
   return m_pos1;
 }
 
+// setter
+int CrossNode::pos1(int pos) {
+  if (pos < 0) {
+    cerr << "[KS] pos (" << pos << ") is negative, setting to 0\n";
+    m_pos1 = 0;
+    return 0;
+  }
+
+  if (pos >= m_s1->getDelaySize()) {
+    cerr << "[KS] pos (" << pos << ") is greater than the delay line length ("
+	 << m_s1->getDelaySize() << "), setting to max position\n";
+
+    m_pos1 = m_s1->getDelaySize()-1;
+    return m_pos1;
+  }
+
+  m_pos1 = pos;
+
+  return m_pos1;
+}
+
 int CrossNode::pos2() {
+  return m_pos2;
+}
+
+int CrossNode::pos2(int pos) {
+  if (pos < 0) {
+    cerr << "[KS] pos (" << pos << ") is negative, setting to 0\n";
+    m_pos2 = 0;
+    return 0;
+  }
+
+  if (pos >= m_s1->getDelaySize()) {
+    cerr << "[KS] pos (" << pos << ") is greater than the delay line length ("
+	 << m_s1->getDelaySize() << "), setting to max position\n";
+
+    m_pos2 = m_s1->getDelaySize()-1;
+    return m_pos2;
+  }
+
+  m_pos2 = pos;
+
   return m_pos2;
 }
 
@@ -619,10 +666,13 @@ CK_DLL_QUERY(KS) {
   QUERY->add_mfun(QUERY, ks_getDelay, "dur", "delay");
 
   // freq getter and setter
-  QUERY->add_mfun( QUERY, ks_setFreq, "float", "freq" );
-  QUERY->add_arg( QUERY, "float", "freq" );
+  QUERY->add_mfun(QUERY, ks_setFreq, "float", "freq" );
+  QUERY->add_arg(QUERY, "float", "freq" );
 
   QUERY->add_mfun(QUERY, ks_getFreq, "float", "freq");
+
+  // QUERY->add_mfun(QUERY, ks_getCrossNodeInt, "CrossNode", "crossNode");
+  // QUERY->add_arg(QUERY, "int", "pos");
 
   // QUERY->add_mfun(QUERY, ks_getOffset, "float", "offset");
 
@@ -674,12 +724,20 @@ CK_DLL_QUERY(KS) {
   QUERY->add_arg(QUERY, "dur", "pos");
   QUERY->doc_func(QUERY, "Set position along KS string 1");
 
+  QUERY->add_mfun(QUERY, crossnode_set_pos1_prop, "float", "pos1");
+  QUERY->add_arg(QUERY, "float", "pos");
+  QUERY->doc_func(QUERY, "Set proportional position along KS string 1 (0.0-1.0)");
+
   QUERY->add_mfun(QUERY, crossnode_get_pos1, "dur", "pos1");
   QUERY->doc_func(QUERY, "Get position along KS string 1");
 
   QUERY->add_mfun(QUERY, crossnode_set_pos2, "dur", "pos2");
   QUERY->add_arg(QUERY, "dur", "pos");
   QUERY->doc_func(QUERY, "Set position along KS string 2");
+
+  QUERY->add_mfun(QUERY, crossnode_set_pos2_prop, "float", "pos2");
+  QUERY->add_arg(QUERY, "float", "pos");
+  QUERY->doc_func(QUERY, "Set proportional position along KS string 2 (0.0-1.0)");
 
   QUERY->add_mfun(QUERY, crossnode_get_pos2, "dur", "pos2");
   QUERY->doc_func(QUERY, "Get position along KS string 2");
@@ -1038,11 +1096,72 @@ CK_DLL_MFUN(crossnode_disconnect) {
   i_obj->disconnect();
 }
 
-CK_DLL_MFUN(crossnode_set_pos1) { }
-CK_DLL_MFUN(crossnode_get_pos1) { }
+CK_DLL_MFUN(crossnode_set_pos1) {
+  CrossNode *i_obj = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);
 
-CK_DLL_MFUN(crossnode_set_pos2) { }
-CK_DLL_MFUN(crossnode_get_pos2) { }
+  t_CKDUR pos = GET_NEXT_DUR( ARGS );
+
+  RETURN->v_dur = i_obj->pos1((int)pos);
+}
+
+
+CK_DLL_MFUN(crossnode_set_pos1_prop) {
+  CrossNode *node = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);
+
+  t_CKFLOAT pos = GET_NEXT_DUR( ARGS );
+
+  if (pos < 0 || pos > 1) {
+    std::cerr << "[KS] pos1 should be between 0 and 1\n";
+    return;
+  }
+
+  int pos_samp = (int)(pos*node->str1()->getDelaySize());
+  node->pos1(pos_samp);
+
+  RETURN->v_float = pos;
+}
+
+
+CK_DLL_MFUN(crossnode_get_pos1) {
+  std::cout << "get pos 1 \n";
+  CrossNode *i_obj = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);
+
+  std::cout << "get pos 1 getter\n";
+  RETURN->v_dur = i_obj->pos1();
+}
+
+CK_DLL_MFUN(crossnode_set_pos2) {
+  CrossNode *i_obj = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);
+
+  t_CKDUR pos = GET_NEXT_DUR( ARGS );
+
+  RETURN->v_dur = i_obj->pos2((int)pos);
+}
+
+
+
+CK_DLL_MFUN(crossnode_set_pos2_prop) {
+  CrossNode *node = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);
+
+  t_CKFLOAT pos = GET_NEXT_DUR( ARGS );
+
+  if (pos < 0 || pos > 1) {
+    std::cerr << "[KS] pos1 should be between 0 and 1\n";
+    return;
+  }
+
+  int pos_samp = (int)(pos*node->str2()->getDelaySize());
+  node->pos2(pos_samp);
+
+  RETURN->v_float = pos;
+}
+
+
+CK_DLL_MFUN(crossnode_get_pos2) {
+  CrossNode *i_obj = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);
+
+  RETURN->v_dur = i_obj->pos2();
+}
 
 CK_DLL_MFUN(crossnode_set_str1) {
   // CrossNode *i_obj = (CrossNode *)OBJ_MEMBER_INT(SELF, crossnode_data_offset);

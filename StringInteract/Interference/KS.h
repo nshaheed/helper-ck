@@ -34,7 +34,9 @@ class CrossNode {
   void collision();
 
   int pos1();
+  int pos1(int pos);
   int pos2();
+  int pos2(int pos);
   KS *str1();
   KS *str2();
   
