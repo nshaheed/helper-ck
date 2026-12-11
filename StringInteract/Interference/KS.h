@@ -14,6 +14,7 @@
 
 using namespace std;
 
+// forward declarations
 class KS;
 
 class CrossNode {
@@ -28,6 +29,8 @@ class CrossNode {
 
   void setStr2(Chuck_Object *s, KS *str);
   Chuck_Object *getStr2();
+
+  Chuck_Object* getSelf();
 
   void disconnect();
 
@@ -120,6 +123,8 @@ public:
 
   // Add CrossNode to CrossNodes map and update reference count
   void addCrossNode(CrossNode* cross, int pos);
+
+  CrossNode* getCrossNode(int pos);
 
   // Create a crossing and add it to each KS at position
   static CrossNode* addCross(KS *s1, KS *s2, Chuck_Object *sck1, Chuck_Object *sck2,

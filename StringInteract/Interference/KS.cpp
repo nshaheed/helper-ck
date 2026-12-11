@@ -27,6 +27,9 @@ CK_DLL_MFUN(ks_getDelay);
 CK_DLL_MFUN(ks_setFreq);
 CK_DLL_MFUN(ks_getFreq);
 
+CK_DLL_MFUN(ks_getCrossNodeDur);
+CK_DLL_MFUN(ks_getCrossNodeInt);
+CK_DLL_MFUN(ks_getCrossNodeProp);
 // this is a special offset reserved for chugin internal data
 CK_DLL_TICK(ks_tick);
 
@@ -52,6 +55,7 @@ CK_DLL_CTOR(crossnode_ctor_args);
 CK_DLL_DTOR(crossnode_dtor);
 
 CK_DLL_SFUN(crossnode_addCross);
+CK_DLL_SFUN(crossnode_addCrossProp);
 
 CK_DLL_MFUN(crossnode_disconnect);
 
@@ -459,6 +463,16 @@ void KS::addCrossNode(CrossNode* cross, int pos) {
   m_api->object->add_ref(cross->m_self);
 }
 
+CrossNode* KS::getCrossNode(int pos) {
+  if (!crossNodes.contains(pos)) {
+    cerr << "[KS] Crossing for string at sample " << pos
+         << " does not exist.\n";
+    return nullptr;
+  }
+
+  return crossNodes[pos];
+}
+
 // //! Set the pluck or "excitation" position along the string (0.0 - 1.0).
 // void setPickupPosition(t_CKFLOAT position) {
 
@@ -622,8 +636,10 @@ CK_DLL_QUERY(KS) {
   // ------------------------------------------------------------------------
   // NOTE to create a non-UGen class, change the second argument
   // to extend a different ChucK class (e.g., "Object")
+  // QUERY->begin_class( QUERY, "CrossNode", "Object" );
+  // QUERY->end_class( QUERY );
   QUERY->begin_class( QUERY, "KS", "UGen" );
-
+  QUERY->forward_declare(QUERY, "CrossNode");
   // register default constructor
   QUERY->add_ctor( QUERY, ks_ctor );
   // NOTE constructors can be overloaded like any other functions,
@@ -632,6 +648,17 @@ CK_DLL_QUERY(KS) {
 
   QUERY->add_ctor(QUERY, ks_ctor_freq);
   QUERY->add_arg(QUERY, "float", "freq");
+
+  QUERY->add_mfun(QUERY, ks_getCrossNodeDur, "CrossNode", "crossNode");
+  QUERY->add_arg(QUERY, "dur", "pos");
+
+  QUERY->add_mfun(QUERY, ks_getCrossNodeInt, "CrossNode", "crossNode");
+  QUERY->add_arg(QUERY, "int", "pos");
+
+  QUERY->add_mfun(QUERY, ks_getCrossNodeProp, "CrossNode", "crossNode");
+  QUERY->add_arg(QUERY, "float", "proportion");
+
+  QUERY->add_mfun(QUERY, ks_getCrossNodes, "CrossNode[]", "crossNodes");
 
   // QUERY->add_ctor(QUERY, ks_ctor_offset);
   // QUERY->add_arg(QUERY, "float", "offset");
@@ -706,6 +733,13 @@ CK_DLL_QUERY(KS) {
   QUERY->add_arg(QUERY, "dur", "pos1");
   QUERY->add_arg(QUERY, "KS", "string2");
   QUERY->add_arg(QUERY, "dur", "pos2");
+  QUERY->add_arg(QUERY, "float", "offset");
+
+  QUERY->add_sfun(QUERY, crossnode_addCrossProp, "CrossNode", "addCross");
+  QUERY->add_arg(QUERY, "KS", "string1");
+  QUERY->add_arg(QUERY, "float", "pos1");
+  QUERY->add_arg(QUERY, "KS", "string2");
+  QUERY->add_arg(QUERY, "float", "pos2");
   QUERY->add_arg(QUERY, "float", "offset");
 
   QUERY->add_mfun(QUERY, crossnode_disconnect, "void", "disconnect");
@@ -858,6 +892,39 @@ CK_DLL_SFUN(crossnode_addCross) {
   }
 }
 
+CK_DLL_SFUN(crossnode_addCrossProp) {
+  Chuck_Object *ck_string1 = (Chuck_Object *)GET_NEXT_OBJECT(ARGS);
+  t_CKFLOAT pos1 = GET_NEXT_DUR(ARGS);
+  Chuck_Object *ck_string2 = (Chuck_Object *)GET_NEXT_OBJECT(ARGS);
+  t_CKFLOAT pos2 = GET_NEXT_DUR(ARGS);
+  t_CKFLOAT offset = GET_NEXT_FLOAT(ARGS);
+
+  if (pos1 < 0 || pos1 > 1) {
+    std::cerr << "[KS] pos1 should be between 0 and 1\n";
+    return;
+  }
+  if (pos2 < 0 || pos2 > 1) {
+    std::cerr << "[KS] pos2 should be between 0 and 1\n";
+    return;
+  }
+
+  KS *string1 = (KS *)OBJ_MEMBER_INT(ck_string1, ks_data_offset);
+  KS *string2 = (KS *)OBJ_MEMBER_INT(ck_string2, ks_data_offset);
+
+  // create crossnode object (to be populated);
+  Chuck_DL_Api::Object cross = API->object->create(SHRED, API->type->lookup(VM, "CrossNode"), true);
+
+  CrossNode* node = KS::addCross(string1, string2, ck_string1, ck_string2, (int)(pos1 * string1->getDelaySize()), (int)(pos2*string2->getDelaySize()), offset, cross, API);
+
+  // either attched the crossnode to the chuck object cross, or release cross
+  if (node) {
+    OBJ_MEMBER_INT(cross, crossnode_data_offset) = (t_CKINT)node;
+    RETURN->v_object = cross;
+  } else {
+    API->object->release(cross);
+  }
+}
+
 CK_DLL_MFUN(ks_getBuffer) {
   KS *ks = (KS *)OBJ_MEMBER_INT(SELF, ks_data_offset);
 
@@ -930,6 +997,75 @@ CK_DLL_MFUN(ks_getFreq)
 
   // call getOffset() and set the return value
   RETURN->v_float = i_obj->getFrequency();
+}
+
+CK_DLL_MFUN(ks_getCrossNodeDur) {
+  KS * i_obj = (KS *)OBJ_MEMBER_INT( SELF, ks_data_offset );
+
+  t_CKDUR pos = GET_NEXT_DUR( ARGS );
+
+  CrossNode* node = i_obj->getCrossNode((int)pos);
+
+  if (node)
+    RETURN->v_object = node->getSelf();
+}
+
+CK_DLL_MFUN(ks_getCrossNodeInt) {
+  KS * i_obj = (KS *)OBJ_MEMBER_INT( SELF, ks_data_offset );
+
+  t_CKINT pos = GET_NEXT_INT( ARGS );
+
+  CrossNode* node = i_obj->getCrossNode(pos);
+
+  if (node)
+    RETURN->v_object = node->getSelf();
+}
+
+
+
+CK_DLL_MFUN(ks_getCrossNodeProp) {
+  KS * i_obj = (KS *)OBJ_MEMBER_INT( SELF, ks_data_offset );
+
+  t_CKFLOAT pos = GET_NEXT_FLOAT( ARGS );
+
+  if (pos < 0 || pos > 1.0) {
+    std::cerr << "[KS] proportional positions should be between 0 and 1\n";
+    return;
+  }
+
+  int pos_int = pos * i_obj->getDelaySize();
+
+  CrossNode* node = i_obj->getCrossNode(pos_int);
+
+  if (node)
+    RETURN->v_object = node->getSelf();
+}
+
+
+
+CK_DLL_MFUN(ks_getCrossNodes) {
+  KS * str = (KS *)OBJ_MEMBER_INT( SELF, ks_data_offset );
+
+  // get crossnodes attached to str and sort them
+  std::vector<int> keys;
+  keys.reserve(str->crossNodes.size());
+
+  for(auto kv : str->crossNodes) {
+    keys.push_back(kv.first);
+  }
+
+  // sort keys before extracting values
+  std::sort(keys.begin(), keys.end());
+
+  // push to chuck array
+  Chuck_DL_Api::Object nodes = API->object->create(SHRED, API->type->lookup(VM, "CrossNode[]"), false);
+  Chuck_ArrayInt* nodes_arr = (Chuck_ArrayInt*)nodes;
+
+  for(auto key: keys) {
+    API->object->array_int_push_back(nodes_arr, (t_CKINT)str->getCrossNode(key)->getSelf());
+  }
+
+  RETURN->v_object = (Chuck_Object*) nodes_arr;
 }
 
 
